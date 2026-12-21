@@ -52,12 +52,22 @@ The cases in `tests/cases.json` were written alongside the rules, so a perfect
 score only shows the rules do what was intended. It says nothing about accuracy
 on real patients.
 
-## Optional: Claude
+## Optional: a language model
 
-Without it, only the English phrases in `intake/rules.py` are understood. With
-it, Claude also reads the first description and can add symptoms (never remove
-them). Sign in with `ant auth login` or set `ANTHROPIC_API_KEY`, then set
-`INTAKE_USE_LLM=1`. This sends the patient's text to the Claude API.
+Without one, only the phrases in `intake/rules.py` are understood. A model also
+reads the first description and can add symptoms (never remove them).
+
+Local, free and private, using [Ollama](https://ollama.com):
+
+```powershell
+$env:INTAKE_LLM = "ollama"
+```
+
+The default model is `eriktonon/deepseek-v4.1-flash-1017:9b`, a community upload; change it with `OLLAMA_MODEL`. Check it
+on unseen wording, including Hindi and Hinglish, with `python evaluate_llm.py`.
+
+Hosted: `INTAKE_LLM=claude` with `pip install anthropic` and `ant auth login` or
+`ANTHROPIC_API_KEY`. This sends the patient's text to the Claude API.
 
 ## Layout
 
@@ -66,5 +76,5 @@ them). Sign in with `ant auth login` or set `ANTHROPIC_API_KEY`, then set
 | `intake/rules.py` | Symptoms, emergency and infection rules, routing |
 | `intake/private.py` | Private questions, conditions for the doctor to consider |
 | `intake/engine.py` | Question flow, patient result, staff summary |
-| `intake/llm.py` | Optional symptom extraction with Claude |
+| `intake/llm.py` | Optional symptom extraction with Ollama or Claude |
 | `app.py` | API and pages |

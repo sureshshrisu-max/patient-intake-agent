@@ -6,10 +6,10 @@ import re
 
 # code: (label, regex patterns)
 SYMPTOMS = {
-    "chest_pain": ("Chest pain", [r"chest (pain|pressure|tightness|discomfort)", r"pain in (my |the )?chest", r"chest (is )?(hurts|hurting|feels tight)", r"(pressure|tightness|heaviness) (in|on) (my |the )?chest"]),
+    "chest_pain": ("Chest pain", [r"chest (pain|pressure|tightness|discomfort)", r"pain in (my |the )?chest", r"chest (is )?(hurts|hurting|feels tight)", r"(pressure|tightness|heaviness) (in|on) (my |the )?chest", r"(seene|sine|chhaati|chhati|chati) (mein|me) (\w+ )?(dard|jakdan)(?!( \w+){0,2} (nahi|nahin|nhi)\b)"]),
     "heart_attack": ("Patient thinks it may be a heart attack", [r"(having|feels? like|think it is|think it'?s)( a| an)? heart attack", r"heart attack feeling"]),
     "palpitations": ("Palpitations", [r"palpitations?", r"heart (is )?(racing|pounding|fluttering|skipping)"]),
-    "breathless": ("Breathlessness", [r"breathless(ness)?", r"short(ness)? of breath", r"(difficulty|trouble|hard to|unable to|can'?t|cannot|not able to) breath(e|ing)?"]),
+    "breathless": ("Breathlessness", [r"breathless(ness)?", r"short(ness)? of breath", r"(difficulty|trouble|hard to|unable to|can'?t|cannot|not able to) breath(e|ing)?", r"(saans|sans) (lene )?(mein|me) (\w+ )?(dikkat|takleef|taklif|pareshani)(?!( \w+){0,2} (nahi|nahin|nhi)\b)"]),
     "cough": ("Cough", [r"cough(ing|s)?"]),
     "blood_sputum": ("Coughing up blood", [r"cough(ing|ed)?( up)? blood", r"blood (in|with) (my |the )?(cough|sputum|phlegm)"]),
     "fever": ("Fever", [r"fever(ish)?", r"high temperature"]),
@@ -18,7 +18,7 @@ SYMPTOMS = {
     "rash": ("Skin rash", [r"rash(es)?", r"red spots", r"blisters?"]),
     "itching": ("Itching", [r"itch(y|ing)?"]),
     "eye_problem": ("Eye problem", [r"(eye|eyes) (pain|hurts?|hurting|red|itchy|watering)", r"(pain|redness) in (my |the )?eyes?", r"red eyes?", r"blurr?(y|ed) (vision|sight)", r"vision"]),
-    "vision_loss": ("Sudden vision loss", [r"sudden(ly)? (lost|loss of) (my )?(vision|sight)", r"sudden vision loss", r"(suddenly )?(can'?t|cannot) see", r"(sight|vision) (went|has gone) (black|dark)"]),
+    "vision_loss": ("Sudden vision loss", [r"sudden(ly)? (lost|loss of) (my )?(vision|sight)", r"sudden vision loss", r"(suddenly )?(can'?t|cannot) see", r"(sight|vision) (went|has gone) (black|dark)", r"(dikhna|dikhai dena) band ho ga(ya|yi)", r"achanak (\w+ ){0,2}(nahi|nahin) dikh\w*"]),
     "ear_throat": ("Ear, nose or throat problem", [r"ear ?ache", r"ear pain", r"hearing", r"sore throat", r"throat pain", r"blocked nose", r"sinus"]),
     "stomach": ("Stomach or bowel problem", [r"stomach ?(ache|pain)", r"abdominal pain", r"vomit(ing|ed)?", r"throwing up", r"tummy (ache|pain|hurts)", r"diarrh?o?ea", r"constipat(ed|ion)", r"acidity", r"heartburn"]),
     "joint_bone": ("Joint, bone or muscle problem", [r"(knee|back|joint|shoulder|neck|hip|ankle|wrist) ?(pain|ache)", r"pain in (my |the )?(knee|back|joints?|shoulder|neck|hip|ankle|wrist|leg)", r"fracture", r"sprain", r"swollen (knee|ankle|joint)"]),

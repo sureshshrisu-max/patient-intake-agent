@@ -1,0 +1,16 @@
+[
+  {"text": "do din se tez bukhar hai", "expect": ["fever"]},
+  {"text": "kamar mein dard hai", "expect": ["joint_bone"]},
+  {"text": "pet kharab hai aur dast lag gaye hain", "expect": ["stomach"]},
+  {"text": "chakkar aa rahe hain", "expect": ["dizziness"]},
+  {"text": "gale mein kharash hai", "expect": ["ear_throat"]},
+  {"text": "chhaati mein jakdan aur saans phool rahi hai", "expect": ["chest_pain", "breathless"]},
+  {"text": "masoodon se khoon aata hai", "expect": ["gum"]},
+  {"text": "raat ko bahut pasina aata hai aur vajan kam ho gaya", "expect": ["night_sweats", "weight_loss"]},
+  {"text": "peshab karte waqt jalan hoti hai", "expect": ["urinary"]},
+  {"text": "पूरे शरीर पर दाने निकल आए हैं", "expect": ["rash"]},
+  {"text": "सिर में बहुत दर्द है", "expect": ["headache"]},
+  {"text": "mujhe bukhar nahi hai, sirf aankh mein khujli hai", "expect": ["eye_problem"]},
+  {"text": "my fingers have gone to sleep and feel prickly", "expect": ["numbness"]},
+  {"text": "I want to book a routine check up", "expect": []}
+]

@@ -10,12 +10,13 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from intake import planning, sample
+from intake import llm, planning, sample
 from intake.engine import Session
 
 app = FastAPI(title="Patient intake agent (demo)")
 STATIC = Path(__file__).parent / "static"
 SESSIONS: dict[str, Session] = {}
+llm.warm_up()
 # The doctor view always needs a key, even on this computer.
 DOCTOR_KEY = os.getenv("DOCTOR_KEY") or secrets.token_hex(4)
 if not os.getenv("DOCTOR_KEY"):

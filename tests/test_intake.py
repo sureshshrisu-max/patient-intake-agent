@@ -29,6 +29,11 @@ class Rules(unittest.TestCase):
         self.assertIn("cough", rules.detect("not sleeping because of cough"))
         self.assertIn("breathless", rules.detect("I can’t breathe"))
 
+    def test_hinglish_danger_phrases_need_no_model(self):
+        self.assertIn("vision_loss", rules.detect("achanak dikhna band ho gaya"))
+        self.assertIn("chest_pain", rules.detect("seene mein bahut dard hai"))
+        self.assertNotIn("chest_pain", rules.detect("seene mein dard nahi hai"))
+
     def test_made_up_cases(self):
         self.assertEqual(evaluate(), ([], [], []))
 
@@ -129,6 +134,19 @@ class Model(unittest.TestCase):
         self.assertEqual(llm.extract("x", fake_client("refusal")), set())
         with self.assertLogs("intake.llm"):
             self.assertEqual(llm.extract("x", SimpleNamespace()), set())
+
+
+class LocalModel(unittest.TestCase):
+    def test_reads_ollama_reply_and_drops_unknown_codes(self):
+        post = lambda payload: {"message": {"content": json.dumps({"symptoms": ["cough", "made_up"]})}}
+        self.assertEqual(llm.extract("khansi", post=post), {"cough"})
+
+    def test_ollama_down_returns_nothing(self):
+        def down(payload):
+            raise OSError("not running")
+
+        with self.assertLogs("intake.llm"):
+            self.assertEqual(llm.extract("khansi", post=down), set())
 
 
 class Api(unittest.TestCase):
