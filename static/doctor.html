@@ -16,6 +16,8 @@
   button, input { font: inherit; padding: .35rem .7rem; }
   .badge { display: inline-block; padding: .1rem .55rem; border-radius: 99px; margin-right: .4rem; font-weight: 600; font-size: .85rem; }
   .red { background: #b3261e; color: #fff; } .orange { background: #f59e42; } .yellow { background: #fbe38a; } .green { background: #c7ead0; }
+  blockquote { margin: .2rem 0 .5rem; color: #5c6b73; font-size: .9rem; }
+  details p { white-space: pre-line; }
 </style>
 </head>
 <body>
@@ -64,6 +66,40 @@ function badges(p, card) {
   row.append(`${p.doctor} · ` + (p.wait_minutes ? `in about ${p.wait_minutes} min` : "now") + ` · ${p.visit_minutes} min visit`);
 }
 
+const briefs = new Map();
+
+function showBrief(box, data) {
+  box.replaceChildren();
+  add("p", data.note, box);
+  const list = add("ul", "", box);
+  for (const point of data.points) {
+    const item = add("li", point.point, list);
+    add("blockquote", `"${point.quote}" [${point.passage}]`, item);
+  }
+  for (const s of data.sources) {
+    const details = add("details", "", box);
+    add("summary", `[${s.id}] ${s.title}: ${s.heading}`, details);
+    add("p", s.text, details);
+    const link = add("a", "Source: " + s.source, details);
+    link.href = s.url; link.target = "_blank"; link.rel = "noopener";
+  }
+}
+
+function briefSection(p, card) {
+  const button = add("button", "Guideline brief", card);
+  const box = add("div", "", card);
+  if (briefs.has(p.id)) showBrief(box, briefs.get(p.id));
+  button.onclick = async () => {
+    button.disabled = true;
+    box.textContent = "Searching the guidelines...";
+    const res = await fetch(`/api/doctor/patients/${p.id}/brief`, {method: "POST", headers: headers()});
+    button.disabled = false;
+    if (!res.ok) { box.textContent = "Could not build the brief (" + res.status + ")."; return; }
+    briefs.set(p.id, await res.json());
+    last = ""; await load();
+  };
+}
+
 function render(p) {
   const card = add("article", "", $("list"), p.priority);
   add("h2", `${p.name}, ${p.age} → ${p.department}` + (p.complete ? "" : " (still answering)"), card);
@@ -86,6 +122,7 @@ function render(p) {
   }
   if (p.also_consider.length) add("p", "Also consider: " + p.also_consider.join(", "), card);
   if (p.unsure.length) add("p", "Patient was unsure about: " + p.unsure.join(" "), card);
+  briefSection(p, card);
   if (!p.suggested_tests.length) return;
   add("p", "Tests you can approve before the visit:", card);
   const boxes = p.suggested_tests.map(test => {

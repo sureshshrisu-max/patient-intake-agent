@@ -73,6 +73,28 @@ hour. Without `DEMO_MODE`, the doctor view needs the key printed at startup (or
 `DOCTOR_KEY`), and the staff screens are limited to this computer unless
 `STAFF_KEY` is set.
 
+## Guideline brief (retrieval)
+
+In the doctor view, "Guideline brief" searches MedlinePlus and NIDCR text and writes
+points that each quote their source. A point whose quote is not in the cited
+passage is removed. That proves the quote exists, not that it supports the point.
+
+```powershell
+python ingest.py
+```
+
+Then choose who writes it: `BRIEF_LLM=ollama`, `BRIEF_LLM=gemini` (with
+`GEMINI_API_KEY`), or neither, which lists the matching passages. Search is BM25
+keyword ranking; check it with `python evaluate_rag.py`.
+
+Gemini is sent age, symptoms, duration and public passages: never the name, the
+patient's own words or private history. In demo mode only the made-up sample
+patients reach it. On its free tier Google may use what is sent.
+
+Condition summaries are courtesy of MedlinePlus from the National Library of
+Medicine; the dental pages are from NIDCR. Use here does not imply their
+endorsement. These are patient-information summaries, not clinical guidelines.
+
 ## Hindi and Hinglish, offline
 
 With [Ollama](https://ollama.com), patient text never leaves the computer:

@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from intake import demo, llm, planning, sample
+from intake import brief, demo, llm, planning, sample
 from intake.engine import Session
 
 app = FastAPI(title="Patient intake agent (demo)")
@@ -182,6 +182,13 @@ def approve_tests(session_id: str, body: Approval, owner: str = Depends(visitor)
         raise HTTPException(400, "Only suggested tests can be approved here")
     s.approved_tests = body.tests
     return s.doctor_record()
+
+
+@app.post("/api/doctor/patients/{session_id}/brief", dependencies=[Depends(doctor_only)])
+def patient_brief(session_id: str, owner: str = Depends(visitor)):
+    s = session(session_id, owner)
+    # In the public demo, anything a visitor typed stays away from hosted models.
+    return brief.make(s, allow_hosted=s.is_sample or not DEMO_MODE)
 
 
 @app.get("/")

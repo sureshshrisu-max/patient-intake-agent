@@ -33,6 +33,7 @@ class Session:
         # The language model may add symptoms but can never remove one.
         self.present = rules.detect(complaint) | (llm.extract(complaint) if use_llm else set())
         self.answers = {}
+        self.is_sample = False  # made up by the app, so safe to send to a hosted model
         self.approved_tests = []
         self.private = {}
         self.private_submitted = False

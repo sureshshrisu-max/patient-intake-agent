@@ -22,5 +22,6 @@ def patients():
             session.answer(question["id"], answers.get(question["id"], default))
         if session.needs_private():
             session.submit_private(private, False)
+        session.is_sample = True
         made.append(session)
     return made

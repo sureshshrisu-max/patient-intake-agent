@@ -12,7 +12,7 @@ from fastapi import HTTPException
 
 import app as server
 from evaluate import evaluate
-from intake import llm, planning, rules, sample
+from intake import brief, llm, planning, retrieval, rules, sample
 from intake.engine import Session
 
 
@@ -149,6 +149,63 @@ class LocalModel(unittest.TestCase):
 
         with self.assertLogs("intake.llm"):
             self.assertEqual(llm.extract("khansi", post=down), set())
+
+
+def passage(pid, text):
+    return {"id": pid, "title": "Fixture", "heading": pid, "url": f"https://example.test/{pid}",
+            "source": "Test fixture", "text": text}
+
+
+FIXTURE = retrieval.Index([
+    passage("cough-1", "Fixture text: a cough that lasts a long time should be checked by a doctor."),
+    passage("knee-1", "Fixture text: knee pain after a fall should be examined."),
+])
+
+
+class Brief(unittest.TestCase):
+    def test_search_finds_the_matching_passage(self):
+        self.assertEqual(FIXTURE.search("Cough")[0]["id"], "cough-1")
+
+    def test_symptom_without_a_page_gets_nothing(self):
+        result = brief.make(finish(Session("A", 30, "knee pain after a fall")), index=FIXTURE)
+        self.assertEqual(result["sources"], [])
+
+    def test_invented_quotes_are_removed(self):
+        points = [
+            {"point": "a long cough", "passage": "[cough-1]", "quote": "a cough that lasts a long time"},
+            {"point": "cough means cancer", "passage": "cough-1", "quote": "a cough always means cancer"},
+            {"point": "wrong page", "passage": "knee-1", "quote": "a cough that lasts a long time"},
+        ]
+        kept = brief.grounded(points, FIXTURE.passages)
+        self.assertEqual([k["point"] for k in kept], ["a long cough"])
+
+    def test_hosted_model_never_gets_private_or_typed_text(self):
+        s = finish(Session("Zed", 30, "cough, my secret words"))
+        s.submit_private({"hiv": "yes", "drugs": "yes"}, False)
+        text = " ".join(brief.describe(s, "gemini")[:2])
+        for word in ("Zed", "secret", "HIV", "drug"):
+            self.assertNotIn(word, text)
+
+    def test_hosted_model_is_skipped_for_typed_entries_in_demo(self):
+        def never(prompt):
+            raise AssertionError("hosted model was called")
+
+        with mock.patch.dict("os.environ", {"BRIEF_LLM": "gemini"}):
+            result = brief.make(finish(Session("A", 30, "cough")), allow_hosted=False, ask=never, index=FIXTURE)
+        self.assertEqual(result["points"], [])
+        self.assertEqual(result["sources"][0]["id"], "cough-1")
+
+    def test_reads_the_gemini_reply_and_does_not_store_it(self):
+        sent = {}
+
+        def send(url, payload, headers):
+            sent.update(payload)
+            text = json.dumps({"points": [{"point": "p", "passage": "x", "quote": "q"}]})
+            return {"steps": [{"type": "model_output", "content": [{"type": "text", "text": text}]}]}
+
+        with mock.patch.dict("os.environ", {"GEMINI_API_KEY": "test-value"}):
+            self.assertEqual(brief.ask_gemini("hi", send)[0]["point"], "p")
+        self.assertFalse(sent["store"])
 
 
 class Api(unittest.TestCase):
