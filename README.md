@@ -1,44 +1,99 @@
-# Patient intake agent (demo)
+# Patient Intake Agent
 
-A patient describes their symptoms before the visit. The app asks follow-up
-questions, suggests a department and gives staff a summary with infection
-alerts and tests a doctor can approve ahead of time.
+[![tests](https://github.com/sureshshrisu-max/patient-intake-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/sureshshrisu-max/patient-intake-agent/actions/workflows/tests.yml)
 
-**Not for real patients.** The rules are unreviewed demo rules, records are held
-in memory, and there is no user login.
+A patient describes their symptoms **before** arriving. The system picks the
+department, spots emergencies, warns staff about infection risk, and gives the
+doctor a head start.
 
-## Run
+> A portfolio prototype, **not a medical device**. Its rules and scores have not
+> been reviewed by a clinician. Do not use it with real patients.
+
+![Front desk](docs/front-desk.png)
+
+## The problem
+
+Patients often queue for the wrong department, come back for tests that could
+have been done first, and sit in a shared waiting room with something catchable.
+Sensitive history often goes unsaid in front of family.
+
+## What it does
+
+| Screen | What it offers |
+|---|---|
+| Patient | Follow-up questions, a suggested department, private optional history |
+| Front desk | Queue order, risk (1-10) and spread (0-10) ratings, precautions. No health details |
+| Doctor | Symptoms, private history, conditions to rule out, tests to approve ahead of the visit |
+| Management | Demand per department against doctors and nurses available |
+
+![Doctor view](docs/doctor.png)
+
+![Staffing](docs/management.png)
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Patient's words] --> B[Written rules]
+    A -. optional .-> C[Local model via Ollama]
+    B --> D[Symptoms]
+    C -. can only add .-> D
+    D --> E[Emergency and infection rules]
+    E --> F[Department, risk, spread]
+    F --> G[Front desk queue]
+    F --> H[Doctor view]
+    P[Private history] --> H
+    F --> M[Staffing demand]
+```
+
+## Design decisions
+
+- **Rules decide safety.** Emergencies and infection alerts are written rules. A
+  language model may add a symptom but can never remove one.
+- **Over-triage on doubt.** "Not sure" counts as yes to a warning question.
+- **Private means private.** Lifestyle and sexual health answers reach only the
+  doctor view and never change what the front desk sees. Tests check this.
+- **No diagnosis to patients.** They are told where to go, not what they might have.
+- **Under 18s** are not asked the private questions.
+- **Emergency is never "spare staff"**, however quiet the day looks.
+
+## Try it
 
 ```powershell
 pip install -r requirements.txt
 ```
 
 ```powershell
-python -m uvicorn app:app --port 8100
+$env:DEMO_MODE = "1"; python -m uvicorn app:app --port 8100
 ```
 
-- Patient page: http://localhost:8100/
-- Front desk: http://localhost:8100/staff (this computer only, unless `STAFF_KEY` is set). Name, department, priority and precautions only.
-- Doctor view: http://localhost:8100/doctor. Needs the key printed when the server starts, or set `DOCTOR_KEY`.
+Open http://localhost:8100/staff?sample=1 to start with made-up patients. In demo
+mode no keys are needed and each browser sees only its own entries, for up to an
+hour. Without `DEMO_MODE`, the doctor view needs the key printed at startup (or
+`DOCTOR_KEY`), and the staff screens are limited to this computer unless
+`STAFF_KEY` is set.
 
-- Management: http://localhost:8100/management (same access as the front desk). Department counts only.
+## Hindi and Hinglish, offline
 
-## Ratings, scheduling and staffing
+With [Ollama](https://ollama.com), patient text never leaves the computer:
 
-- **Risk** 1 to 10 (10 = may die now). **Spread** 0 to 10 (0 = not catchable, as with cancer).
-  Both use symptoms only, never private history.
-- Patients are ordered by emergency, risk, then spread, and given the doctor free soonest.
-- Staffing compares one shift's workload with `staffing.json`. Its staff numbers
-  and surgery rates are made up.
+```powershell
+$env:INTAKE_LLM = "ollama"
+```
 
-## Private history
+Default model: `eriktonon/deepseek-v4.1-flash-1017:9b` (a community upload; set
+`OLLAMA_MODEL` to change it).
 
-Adults are asked optional questions on tobacco, alcohol, drugs, sexual health,
-pregnancy and long-term conditions. Only the doctor view shows them. Ages 14 to 17
-can only ask for a private word. Before real use this needs consent wording,
-individual doctor logins, HTTPS, encrypted storage and an access log.
+| Phrases | Rules alone | Rules + model |
+|---|---|---|
+| 14 phrases not used for tuning | 1 of 15 symptoms | 13 of 15, with 2 phrases given a wrong extra symptom |
 
-## Check
+Reproduce with `python evaluate_llm.py phrases_holdout.json`. The set is small and
+written by the author, so treat it as a smoke test, not a measure of accuracy.
+Follow-up questions are still in English. A hosted Claude option also exists
+(`INTAKE_LLM=claude`), which sends the text to the Claude API.
+
+## Tests
 
 ```powershell
 python -m unittest discover -s tests
@@ -48,33 +103,29 @@ python -m unittest discover -s tests
 python evaluate.py
 ```
 
-The cases in `tests/cases.json` were written alongside the rules, so a perfect
-score only shows the rules do what was intended. It says nothing about accuracy
-on real patients.
+The routing cases in `tests/cases.json` were written alongside the rules, so a
+full score shows the rules behave as intended, nothing more.
 
-## Optional: a language model
+## Deploy
 
-Without one, only the phrases in `intake/rules.py` are understood. A model also
-reads the first description and can add symptoms (never remove them).
+The repository has a `Dockerfile` and a `render.yaml` blueprint that start it in
+demo mode. The hosted demo runs on the written rules only, without a model.
 
-Local, free and private, using [Ollama](https://ollama.com):
+## Before real use
 
-```powershell
-$env:INTAKE_LLM = "ollama"
-```
+Clinician review of every rule and score, individual staff logins, HTTPS,
+encrypted storage, an access log, consent wording, and data protection
+compliance. Records are currently held in memory, and staffing figures in
+`staffing.json` are made up.
 
-The default model is `eriktonon/deepseek-v4.1-flash-1017:9b`, a community upload; change it with `OLLAMA_MODEL`. Check it
-on unseen wording, including Hindi and Hinglish, with `python evaluate_llm.py`.
+## Code
 
-Hosted: `INTAKE_LLM=claude` with `pip install anthropic` and `ant auth login` or
-`ANTHROPIC_API_KEY`. This sends the patient's text to the Claude API.
-
-## Layout
-
-| File | Purpose |
+| Path | Purpose |
 |---|---|
-| `intake/rules.py` | Symptoms, emergency and infection rules, routing |
-| `intake/private.py` | Private questions, conditions for the doctor to consider |
-| `intake/engine.py` | Question flow, patient result, staff summary |
-| `intake/llm.py` | Optional symptom extraction with Ollama or Claude |
-| `app.py` | API and pages |
+| `intake/rules.py` | Symptoms, emergencies, infection alerts, routing |
+| `intake/engine.py` | Question flow and the three views |
+| `intake/private.py` | Private questions, conditions to consider |
+| `intake/ratings.py` | Risk and spread scores |
+| `intake/planning.py` | Queue order and staffing demand |
+| `intake/llm.py` | Optional Ollama or Claude extraction |
+| `app.py` | API, access control, demo mode |

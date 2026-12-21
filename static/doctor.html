@@ -72,7 +72,7 @@ function render(p) {
   for (const f of p.flags) add("p", `${f.name}: ${f.why}. Actions: ${f.actions.join("; ")}.`, card, "alert");
   add("p", "Patient's words: " + p.complaint, card);
   add("p", "Symptoms: " + (p.symptoms.join(", ") || "none recognised, please ask"), card);
-  add("p", `Duration: ${p.days ?? "not asked"} day(s) · Severity: ${p.severity ?? "not asked"}/10`, card);
+  add("p", `Duration: ${p.days == null ? "not asked" : p.days + " day(s)"} · Severity: ${p.severity == null ? "not asked" : p.severity + "/10"}`, card);
   if (p.talk_in_private) add("p", "Wants to speak to the doctor alone.", card, "alert");
   if (p.considerations.length) {
     add("p", "Consider and rule out:", card);
@@ -107,5 +107,6 @@ $("lock").onclick = () => { sessionStorage.removeItem("doctorKey"); key = ""; la
 load();
 const timer = setInterval(load, 5000);
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

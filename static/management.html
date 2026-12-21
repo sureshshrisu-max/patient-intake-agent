@@ -53,8 +53,10 @@ async function load() {
   }));
 }
 $("demo").onchange = load;
+$("demo").checked = new URLSearchParams(location.search).has("sample");
 load();
 setInterval(load, 10000);
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

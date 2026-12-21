@@ -1,4 +1,4 @@
-fastapi
-uvicorn
-# optional, only for INTAKE_USE_LLM=1
-anthropic
+fastapi==0.136.3
+pydantic==2.13.4
+uvicorn==0.48.0
+# For INTAKE_LLM=claude only: pip install anthropic

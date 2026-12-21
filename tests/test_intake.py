@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from unittest import mock
+
 from fastapi import HTTPException
 
 import app as server
@@ -151,11 +153,31 @@ class LocalModel(unittest.TestCase):
 
 class Api(unittest.TestCase):
     def test_only_suggested_tests_can_be_approved(self):
-        state = server.start(server.Start(name="A", age=40, complaint="coughing up blood"))
+        state = server.start(server.Start(name="A", age=40, complaint="coughing up blood"), "")
         with self.assertRaises(HTTPException):
-            server.approve_tests(state["id"], server.Approval(tests=["MRI"]))
-        record = server.approve_tests(state["id"], server.Approval(tests=["Chest X-ray"]))
+            server.approve_tests(state["id"], server.Approval(tests=["MRI"]), "")
+        record = server.approve_tests(state["id"], server.Approval(tests=["Chest X-ray"]), "")
         self.assertEqual(record["approved_tests"], ["Chest X-ray"])
+
+
+class PublicDemo(unittest.TestCase):
+    def test_visitors_cannot_see_each_other(self):
+        with mock.patch.object(server, "DEMO_MODE", True), mock.patch.dict(server.SESSIONS, clear=True):
+            state = server.start(server.Start(name="A", age=40, complaint="knee pain"), "one")
+            self.assertEqual(server.doctor_patients("two"), [])
+            with self.assertRaises(HTTPException):
+                server.answer(state["id"], server.Answer(question_id="severity", value="2"), "two")
+            self.assertEqual(len(server.doctor_patients("one")), 1)
+
+    def test_sample_patients(self):
+        with mock.patch.object(server, "DEMO_MODE", True), mock.patch.dict(server.SESSIONS, clear=True):
+            server.add_sample_patients("one")
+            server.add_sample_patients("one")  # a second press adds nothing
+            self.assertEqual(len(server.front_desk_patients("one")), 6)
+
+    def test_sample_patients_only_in_the_demo(self):
+        with self.assertRaises(HTTPException):
+            server.add_sample_patients("one")
 
 
 if __name__ == "__main__":
