@@ -1,0 +1,19 @@
+{
+  "_note": "Made-up demo figures. Replace with the hospital's own staff and surgery numbers.",
+  "shift_minutes": 360,
+  "surgery_minutes": 90,
+  "departments": {
+    "Emergency":        {"doctors": 3, "nurses": 8, "nurses_per_doctor": 2.5, "surgery_share": 0.15, "standby": true},
+    "General Medicine": {"doctors": 4, "nurses": 4, "nurses_per_doctor": 1.0, "surgery_share": 0.0},
+    "Cardiology":       {"doctors": 2, "nurses": 4, "nurses_per_doctor": 2.0, "surgery_share": 0.10},
+    "Pulmonology":      {"doctors": 2, "nurses": 3, "nurses_per_doctor": 1.5, "surgery_share": 0.03},
+    "Dermatology":      {"doctors": 2, "nurses": 2, "nurses_per_doctor": 0.5, "surgery_share": 0.02},
+    "Ophthalmology":    {"doctors": 2, "nurses": 2, "nurses_per_doctor": 1.0, "surgery_share": 0.12},
+    "ENT":              {"doctors": 1, "nurses": 1, "nurses_per_doctor": 1.0, "surgery_share": 0.08},
+    "Gastroenterology": {"doctors": 1, "nurses": 2, "nurses_per_doctor": 1.5, "surgery_share": 0.10},
+    "Orthopedics":      {"doctors": 2, "nurses": 3, "nurses_per_doctor": 1.5, "surgery_share": 0.20},
+    "Neurology":        {"doctors": 1, "nurses": 2, "nurses_per_doctor": 1.5, "surgery_share": 0.05},
+    "Dentistry":        {"doctors": 2, "nurses": 2, "nurses_per_doctor": 1.0, "surgery_share": 0.10},
+    "Pediatrics":       {"doctors": 2, "nurses": 3, "nurses_per_doctor": 1.5, "surgery_share": 0.03}
+  }
+}

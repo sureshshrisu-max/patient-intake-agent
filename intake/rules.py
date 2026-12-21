@@ -37,6 +37,8 @@ SYMPTOMS = {
     "urinary": ("Urinary problem", [r"(burning|pain(ful)?)( when| while| during)? (urinat\w*|passing urine|peeing)", r"(frequent|frequently) (urinat\w*|passing urine|peeing)", r"urine (infection|burning)"]),
     "genital": ("Genital or sexual health concern", [r"(genital|penile|vaginal) (sores?|discharge|itch\w*|pain)", r"discharge from (my )?(penis|vagina)", r"sores? on (my )?(penis|genitals|private parts)", r"erectile (problem|dysfunction)"]),
     "thirst": ("Unusual thirst", [r"(very|always|excessive(ly)?) thirst(y)?", r"excessive thirst"]),
+    "nail_injury": ("Minor nail or skin injury", [r"nail (injury|broke|broken)", r"(broke|broken|hurt|injured) (my |a )?(finger ?|toe ?)?nail", r"(small|minor) (cut|scratch|bruise)"]),
+    "red_eye": ("Red or sticky eyes", [r"red eyes?", r"pink ?eye", r"conjunctivitis"]),
 }
 
 # A symptom is ignored only when a negator sits right before it. Anything less
@@ -124,7 +126,7 @@ def infection_flags(present, cough_days=None):
 ROUTES = {
     "Cardiology": {"chest_pain": 3, "palpitations": 3},
     "Pulmonology": {"cough": 2, "blood_sputum": 3, "breathless": 2},
-    "Ophthalmology": {"eye_problem": 3, "vision_loss": 3},
+    "Ophthalmology": {"eye_problem": 3, "vision_loss": 3, "red_eye": 3},
     "Dermatology": {"rash": 3, "itching": 2},
     "ENT": {"ear_throat": 3},
     "Gastroenterology": {"stomach": 3},

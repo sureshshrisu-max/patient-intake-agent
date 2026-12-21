@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staffing</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 62rem; margin: 1.5rem auto; padding: 0 1rem; color: #172026; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #ccd6dc; padding: .4rem .6rem; text-align: right; }
+  th:first-child, td:first-child, th:last-child, td:last-child { text-align: left; }
+  .more td:last-child { background: #fde5e3; font-weight: 600; }
+  .spare td:last-child { background: #c7ead0; }
+  .wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<h1>Staffing</h1>
+<p>Demand for one shift. Staff numbers and surgery rates are placeholders from staffing.json.</p>
+<p><label><input type="checkbox" id="demo"> Show a made-up day of 300 patients</label></p>
+<p id="status" role="status"></p>
+<div class="wrap"><table>
+  <thead><tr><th>Department</th><th>Patients</th><th>Serious (8+)</th><th>Avg risk</th><th>Surgeries (est.)</th><th>Doctors have / need</th><th>Nurses have / need</th><th>Verdict</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table></div>
+<script>
+const $ = id => document.getElementById(id);
+let key = sessionStorage.getItem("staffKey") || "";
+
+async function load() {
+  const res = await fetch("/api/management?demo=" + $("demo").checked, {headers: {"X-Staff-Key": key}});
+  if (res.status === 401) {
+    key = prompt("Staff key") || "";
+    sessionStorage.setItem("staffKey", key);
+    return;
+  }
+  if (!res.ok) { $("status").textContent = "Could not load (" + res.status + ")."; return; }
+  const rows = await res.json();
+  const total = rows.reduce((sum, r) => sum + r.patients, 0);
+  $("status").textContent = total + ($("demo").checked ? " made-up patients" : " patient(s) registered");
+  $("rows").replaceChildren(...rows.map(r => {
+    const tr = document.createElement("tr");
+    // With no patients, a verdict would only be noise.
+    const verdict = total ? r.verdict : "No data";
+    tr.className = verdict === "Needs more" ? "more" : verdict === "Can spare" ? "spare" : "";
+    for (const value of [r.department, r.patients, r.serious, r.average_risk, r.surgeries,
+                         `${r.doctors} / ${r.doctors_needed}`, `${r.nurses} / ${r.nurses_needed}`, verdict]) {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.append(td);
+    }
+    return tr;
+  }));
+}
+$("demo").onchange = load;
+load();
+setInterval(load, 10000);
+</script>
+</body>
+</html>

@@ -10,12 +10,12 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from intake import planning, sample
 from intake.engine import Session
 
 app = FastAPI(title="Patient intake agent (demo)")
 STATIC = Path(__file__).parent / "static"
 SESSIONS: dict[str, Session] = {}
-PRIORITY_ORDER = {"emergency": 0, "infection": 1, "urgent": 2, "routine": 3}
 # The doctor view always needs a key, even on this computer.
 DOCTOR_KEY = os.getenv("DOCTOR_KEY") or secrets.token_hex(4)
 if not os.getenv("DOCTOR_KEY"):
@@ -97,18 +97,21 @@ def private_answers(session_id: str, body: Private):
     return state(s)
 
 
-def by_priority(records):
-    return sorted(records, key=lambda r: (PRIORITY_ORDER[r["priority"]], r["created"]))
-
-
 @app.get("/api/staff/patients", dependencies=[Depends(staff_only)])
 def front_desk_patients():
-    return by_priority(s.front_desk_record() for s in SESSIONS.values())
+    return planning.schedule(s.front_desk_record() for s in SESSIONS.values())
 
 
 @app.get("/api/doctor/patients", dependencies=[Depends(doctor_only)])
 def doctor_patients():
-    return by_priority(s.doctor_record() for s in SESSIONS.values())
+    return planning.schedule(s.doctor_record() for s in SESSIONS.values())
+
+
+@app.get("/api/management", dependencies=[Depends(staff_only)])
+def management(demo: bool = False):
+    """Counts per department only: no names and no health details."""
+    records = sample.records() if demo else [s.doctor_record() for s in SESSIONS.values()]
+    return planning.demand(records)
 
 
 @app.post("/api/doctor/patients/{session_id}/tests", dependencies=[Depends(doctor_only)])
@@ -134,3 +137,8 @@ def staff_page():
 @app.get("/doctor")
 def doctor_page():
     return FileResponse(STATIC / "doctor.html")
+
+
+@app.get("/management")
+def management_page():
+    return FileResponse(STATIC / "management.html")

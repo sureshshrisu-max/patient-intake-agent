@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from . import llm, private, rules
+from . import llm, private, ratings, rules
 
 # id: (question, kind, applies-when, symptom added on "yes")
 # Order matters: emergency questions come first.
@@ -26,12 +26,12 @@ LIMITS = {"severity": 10, "days": 36500, "cough_days": 36500}
 
 
 class Session:
-    def __init__(self, name, age, complaint):
+    def __init__(self, name, age, complaint, use_llm=True):
         self.id = uuid.uuid4().hex
         self.created = datetime.now(timezone.utc).isoformat(timespec="seconds")
         self.name, self.age, self.complaint = name, age, complaint
         # The language model may add symptoms but can never remove one.
-        self.present = rules.detect(complaint) | llm.extract(complaint)
+        self.present = rules.detect(complaint) | (llm.extract(complaint) if use_llm else set())
         self.answers = {}
         self.approved_tests = []
         self.private = {}
@@ -110,6 +110,7 @@ class Session:
         record = self.doctor_record()
         return {
             "name": record["name"], "age": record["age"], "created": record["created"],
+            "risk": record["risk"], "spread": record["spread"],
             "department": record["department"], "priority": record["priority"], "complete": record["complete"],
             "precautions": [action for flag in record["flags"] for action in flag["actions"]],
         }
@@ -132,6 +133,8 @@ class Session:
             "complaint": self.complaint,
             "department": "Emergency" if emergency else department,
             "also_consider": [] if emergency else also,
+            "risk": ratings.risk(self.present, self.answers.get("severity"), self.age, bool(emergency)),
+            "spread": ratings.spread(self.present, flags),
             "priority": "emergency" if emergency else "infection" if flags else "urgent" if urgent else "routine",
             "considerations": considerations,
             "private_history": private.history(self.private),

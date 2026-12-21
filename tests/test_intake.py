@@ -10,7 +10,7 @@ from fastapi import HTTPException
 
 import app as server
 from evaluate import evaluate
-from intake import llm, rules
+from intake import llm, planning, rules, sample
 from intake.engine import Session
 
 
@@ -88,6 +88,36 @@ class Dental(unittest.TestCase):
         s = Session("A", 30, "toothache and swollen jaw")
         s.answer("swallow", "yes")
         self.assertTrue(s.patient_result()["emergency"])
+
+
+class RatingsAndPlanning(unittest.TestCase):
+    def rate(self, complaint, age=30):
+        record = finish(Session("A", age, complaint)).doctor_record()
+        return record["risk"], record["spread"]
+
+    def test_scale_ends(self):
+        self.assertEqual(self.rate("heart attack feeling"), (10, 0))
+        self.assertEqual(self.rate("nail injury", age=80), (1, 0))
+        self.assertEqual(self.rate("fever with red spots")[1], 10)
+        self.assertEqual(self.rate("mouth ulcer")[1], 0)
+
+    def test_private_history_does_not_change_ratings(self):
+        s = finish(Session("A", 30, "cough"))
+        before = s.front_desk_record()
+        s.submit_private({"hiv": "yes", "tobacco": "yes"}, False)
+        self.assertEqual(s.front_desk_record(), before)
+
+    def test_serious_patients_go_first(self):
+        records = [finish(Session(n, 30, c)).front_desk_record()
+                   for n, c in (("knee", "knee pain"), ("heart", "heart attack feeling"), ("knee2", "knee pain"), ("knee3", "knee pain"))]
+        slots = planning.schedule(records)
+        self.assertEqual((slots[0]["name"], slots[0]["wait_minutes"]), ("heart", 0))
+        self.assertEqual([s["wait_minutes"] for s in slots[1:]], [0, 0, 15])
+
+    def test_demand(self):
+        rows = {r["department"]: r for r in planning.demand(sample.records())}
+        self.assertEqual(sum(r["patients"] for r in rows.values()), 300)
+        self.assertEqual(rows["Emergency"]["verdict"], "Keep on standby")
 
 
 class Model(unittest.TestCase):

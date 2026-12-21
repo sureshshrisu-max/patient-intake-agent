@@ -14,11 +14,13 @@
   .alert { background: #fff1dc; padding: .5rem .7rem; border-radius: 6px; }
   p.urgent { background: #fde5e3; padding: .5rem .7rem; border-radius: 6px; }
   button, input { font: inherit; padding: .35rem .7rem; }
+  .badge { display: inline-block; padding: .1rem .55rem; border-radius: 99px; margin-right: .4rem; font-weight: 600; font-size: .85rem; }
+  .red { background: #b3261e; color: #fff; } .orange { background: #f59e42; } .yellow { background: #fbe38a; } .green { background: #c7ead0; }
 </style>
 </head>
 <body>
 <h1>Front desk</h1>
-<p>Sorted by priority. Health details are visible to doctors only.</p>
+<p>In the order to be seen. Health details are visible to doctors only.</p>
 <p id="status" role="status"></p>
 <div id="list"></div>
 
@@ -53,9 +55,19 @@ async function load() {
   patients.forEach(render);
 }
 
+function badges(p, card) {
+  const row = add("p", "", card);
+  const risk = p.risk >= 8 ? "red" : p.risk >= 5 ? "orange" : p.risk >= 3 ? "yellow" : "green";
+  const spread = p.spread >= 7 ? "red" : p.spread >= 4 ? "orange" : p.spread >= 1 ? "yellow" : "green";
+  add("span", `Risk ${p.risk}/10`, row, "badge " + risk);
+  add("span", `Spread ${p.spread}/10`, row, "badge " + spread);
+  row.append(`${p.doctor} · ` + (p.wait_minutes ? `in about ${p.wait_minutes} min` : "now") + ` · ${p.visit_minutes} min visit`);
+}
+
 function render(p) {
   const card = add("article", "", $("list"), p.priority);
   add("h2", `${p.name}, ${p.age} → ${p.department}` + (p.complete ? "" : " (still answering)"), card);
+  badges(p, card);
   if (p.priority === "emergency") add("p", "EMERGENCY: get a doctor now.", card, "urgent");
   if (p.priority === "urgent") add("p", "See soon.", card, "alert");
   if (p.precautions.length) add("p", p.precautions.join("; ") + ".", card, "alert");

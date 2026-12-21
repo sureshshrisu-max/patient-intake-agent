@@ -21,6 +21,16 @@ python -m uvicorn app:app --port 8100
 - Front desk: http://localhost:8100/staff (this computer only, unless `STAFF_KEY` is set). Name, department, priority and precautions only.
 - Doctor view: http://localhost:8100/doctor. Needs the key printed when the server starts, or set `DOCTOR_KEY`.
 
+- Management: http://localhost:8100/management (same access as the front desk). Department counts only.
+
+## Ratings, scheduling and staffing
+
+- **Risk** 1 to 10 (10 = may die now). **Spread** 0 to 10 (0 = not catchable, as with cancer).
+  Both use symptoms only, never private history.
+- Patients are ordered by emergency, risk, then spread, and given the doctor free soonest.
+- Staffing compares one shift's workload with `staffing.json`. Its staff numbers
+  and surgery rates are made up.
+
 ## Private history
 
 Adults are asked optional questions on tobacco, alcohol, drugs, sexual health,
