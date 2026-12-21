@@ -1,0 +1,4 @@
+fastapi
+uvicorn
+# optional, only for INTAKE_USE_LLM=1
+anthropic

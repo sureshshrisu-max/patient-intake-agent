@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before your visit</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; color: #172026; }
+  input, textarea, button { font: inherit; padding: .55rem .7rem; border: 1px solid #b8c4cc; border-radius: 6px; box-sizing: border-box; }
+  input, textarea { width: 100%; margin: .25rem 0 .9rem; }
+  select { display: block; width: 100%; font: inherit; padding: .4rem; margin: .25rem 0 .9rem; }
+  input[type=checkbox] { width: auto; }
+  button { background: #0b6e69; color: #fff; border-color: #0b6e69; cursor: pointer; margin-right: .4rem; }
+  .bubble { background: #eef3f4; padding: .7rem .9rem; border-radius: 10px; margin: .5rem 0; }
+  .mine { background: #dcefe9; margin-left: 3rem; }
+  .urgent { background: #fde5e3; border: 2px solid #b3261e; font-weight: 600; }
+  #error { color: #b3261e; }
+  .note { color: #5c6b73; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>Before your visit</h1>
+<p class="note">Tell us what is wrong and we will suggest a department. This is not a diagnosis. In an emergency, go to the emergency department straight away.</p>
+
+<form id="start">
+  <label>Name <input id="name" required maxlength="80"></label>
+  <label>Age <input id="age" type="number" required min="0" max="120"></label>
+  <label>What problem are you having? <textarea id="complaint" rows="4" required minlength="3" maxlength="2000"></textarea></label>
+  <button>Continue</button>
+</form>
+
+<div id="chat" aria-live="polite"></div>
+<div id="controls"></div>
+<p id="error" role="alert"></p>
+
+<script>
+const $ = id => document.getElementById(id);
+let session;
+
+function add(tag, text, cls, parent) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  parent.append(el);
+  return el;
+}
+
+async function send(url, body) {
+  $("error").textContent = "";
+  const res = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Please check your answer and try again.");
+  return data;
+}
+
+function show(state) {
+  session = state.id;
+  const controls = $("controls");
+  controls.replaceChildren();
+  if (state.result) {
+    add("div", state.result.message, "bubble" + (state.result.emergency ? " urgent" : ""), $("chat"));
+    add("button", "Start again", "", controls).onclick = () => location.reload();
+    return;
+  }
+  if (state.private) return askPrivate(state.private.questions);
+  const q = state.question;
+  add("div", q.text, "bubble", $("chat"));
+  if (q.kind === "yesno") {
+    for (const [value, label] of [["yes", "Yes"], ["no", "No"], ["unsure", "Not sure"]])
+      add("button", label, "", controls).onclick = () => reply(q.id, value, label);
+  } else {
+    const form = add("form", "", "", controls);
+    const input = add("input", "", "", form);
+    input.type = "number"; input.min = 0; input.required = true;
+    input.setAttribute("aria-label", q.text);
+    add("button", "Send", "", form);
+    form.onsubmit = e => { e.preventDefault(); reply(q.id, input.value, input.value); };
+    input.focus();
+  }
+}
+
+// Answers are never copied into the chat, and the form is removed once sent.
+function askPrivate(questions) {
+  const controls = $("controls");
+  $("chat").replaceChildren();
+  add("h2", "Private: only your doctor sees this", "", controls);
+  add("p", "Check nobody is looking at your screen. Everything here is optional.", "note", controls);
+  const form = add("form", "", "", controls);
+  const selects = questions.map(q => {
+    const label = add("label", q.text, "", form);
+    const select = add("select", "", "", label);
+    select.name = q.id; select.autocomplete = "off";
+    for (const [value, text] of [["", "Prefer not to say"], ...q.options]) add("option", text, "", select).value = value;
+    return select;
+  });
+  const label = add("label", "", "", form);
+  const talk = add("input", "", "", label);
+  talk.type = "checkbox";
+  label.append(" I want to speak to the doctor alone");
+  add("button", "Finish", "", form);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const answers = Object.fromEntries(selects.filter(s => s.value).map(s => [s.name, s.value]));
+    try {
+      const state = await send(`/api/intake/${session}/private`, {answers, talk_in_private: talk.checked});
+      show(state);
+    } catch (err) { $("error").textContent = err.message; }
+  };
+}
+
+async function reply(question_id, value, label) {
+  try {
+    const state = await send(`/api/intake/${session}/answer`, {question_id, value});
+    add("div", label, "bubble mine", $("chat"));
+    show(state);
+  } catch (e) { $("error").textContent = e.message; }
+}
+
+$("start").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const body = {name: $("name").value, age: Number($("age").value), complaint: $("complaint").value};
+    const state = await send("/api/intake", body);
+    $("start").hidden = true;
+    add("div", body.complaint, "bubble mine", $("chat"));
+    show(state);
+  } catch (err) { $("error").textContent = err.message; }
+};
+</script>
+</body>
+</html>

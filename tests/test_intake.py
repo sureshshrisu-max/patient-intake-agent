@@ -1,0 +1,114 @@
+import json
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from fastapi import HTTPException
+
+import app as server
+from evaluate import evaluate
+from intake import llm, rules
+from intake.engine import Session
+
+
+def fake_client(stop_reason="end_turn", symptoms=()):
+    reply = SimpleNamespace(
+        stop_reason=stop_reason,
+        content=[SimpleNamespace(type="text", text=json.dumps({"symptoms": list(symptoms)}))],
+    )
+    return SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=lambda **_: reply)))
+
+
+class Rules(unittest.TestCase):
+    def test_negation_is_narrow(self):
+        self.assertEqual(rules.detect("I don't have a fever"), set())
+        self.assertIn("cough", rules.detect("No fever, but I have a cough"))
+        self.assertIn("cough", rules.detect("not sleeping because of cough"))
+        self.assertIn("breathless", rules.detect("I can’t breathe"))
+
+    def test_made_up_cases(self):
+        self.assertEqual(evaluate(), ([], [], []))
+
+
+class Conversation(unittest.TestCase):
+    def test_unsure_counts_as_yes_for_emergencies(self):
+        s = Session("A", 50, "chest pain")
+        s.answer("breathless", "unsure")
+        self.assertTrue(s.patient_result()["emergency"])
+
+    def test_patient_never_sees_tb(self):
+        s = Session("A", 40, "coughing up blood")
+        self.assertNotIn("TB", json.dumps(s.patient_result()))
+        self.assertIn("TB", json.dumps(s.doctor_record()["flags"]))
+
+    def test_out_of_order_and_bad_answers_are_rejected(self):
+        s = Session("A", 40, "knee pain")
+        with self.assertRaises(ValueError):
+            s.answer("days", "2")
+        with self.assertRaises(ValueError):
+            s.answer("severity", "11")
+
+
+def finish(session):
+    while question := session.next_question():
+        session.answer(question["id"], "no" if question["kind"] == "yesno" else "3")
+    return session
+
+
+class Privacy(unittest.TestCase):
+    def test_private_answers_reach_only_the_doctor(self):
+        s = finish(Session("A", 30, "stomach pain"))
+        s.submit_private({"alcohol": "most_days", "sex_risk": "yes"}, True)
+        for view in (s.patient_result(), s.front_desk_record()):
+            text = json.dumps(view).lower()
+            for word in ("alcohol", "sexual", "hiv", "stomach pain", "private"):
+                self.assertNotIn(word, text)
+        names = " ".join(c["name"] for c in s.doctor_record()["considerations"])
+        self.assertIn("Liver disease", names)
+        self.assertIn("Sexually transmitted", names)
+
+    def test_minors_are_not_asked(self):
+        s = finish(Session("A", 16, "knee pain"))
+        self.assertEqual(s.private_questions(), [])
+        with self.assertRaises(ValueError):
+            s.submit_private({"tobacco": "yes"}, False)
+
+    def test_doctor_key_is_required(self):
+        with self.assertRaises(HTTPException):
+            server.doctor_only("wrong")
+        server.doctor_only(server.DOCTOR_KEY)
+
+
+class Dental(unittest.TestCase):
+    def test_routing_and_swelling(self):
+        self.assertEqual(finish(Session("A", 30, "toothache")).patient_result()["department"], "Dentistry")
+        s = Session("A", 30, "toothache and swollen jaw")
+        s.answer("swallow", "yes")
+        self.assertTrue(s.patient_result()["emergency"])
+
+
+class Model(unittest.TestCase):
+    def test_adds_only_known_symptoms(self):
+        client = fake_client(symptoms=["cough", "made_up"])
+        self.assertEqual(llm.extract("khansi", client), {"cough"})
+
+    def test_refusal_or_failure_returns_nothing(self):
+        self.assertEqual(llm.extract("x", fake_client("refusal")), set())
+        with self.assertLogs("intake.llm"):
+            self.assertEqual(llm.extract("x", SimpleNamespace()), set())
+
+
+class Api(unittest.TestCase):
+    def test_only_suggested_tests_can_be_approved(self):
+        state = server.start(server.Start(name="A", age=40, complaint="coughing up blood"))
+        with self.assertRaises(HTTPException):
+            server.approve_tests(state["id"], server.Approval(tests=["MRI"]))
+        record = server.approve_tests(state["id"], server.Approval(tests=["Chest X-ray"]))
+        self.assertEqual(record["approved_tests"], ["Chest X-ray"])
+
+
+if __name__ == "__main__":
+    unittest.main()

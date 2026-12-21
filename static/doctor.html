@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doctor view</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 1.5rem auto; padding: 0 1rem; color: #172026; }
+  article { border: 1px solid #ccd6dc; border-left: 8px solid #6b8794; border-radius: 8px; padding: .8rem 1rem; margin: .9rem 0; }
+  article.emergency { border-left-color: #b3261e; }
+  article.infection, article.urgent { border-left-color: #c77700; }
+  h2 { margin: 0 0 .3rem; font-size: 1.1rem; }
+  p { margin: .25rem 0; }
+  .alert { background: #fff1dc; padding: .5rem .7rem; border-radius: 6px; }
+  p.urgent { background: #fde5e3; padding: .5rem .7rem; border-radius: 6px; }
+  button, input { font: inherit; padding: .35rem .7rem; }
+</style>
+</head>
+<body>
+<h1>Doctor view</h1>
+<p>Confidential. Warnings are prompts to check, not diagnoses. <button id="lock">Lock</button></p>
+<p id="status" role="status"></p>
+<div id="list"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let key = sessionStorage.getItem("doctorKey") || "";
+let last = "";
+
+function add(tag, text, parent, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  parent.append(el);
+  return el;
+}
+const headers = () => ({"Content-Type": "application/json", "X-Doctor-Key": key});
+
+async function load() {
+  const res = await fetch("/api/doctor/patients", {headers: headers()});
+  if (res.status === 401) {
+    key = prompt("Doctor key (printed in the server terminal)") || "";
+    sessionStorage.setItem("doctorKey", key);
+    return;
+  }
+  if (!res.ok) { $("status").textContent = "Could not load patients (" + res.status + ")."; return; }
+  const text = await res.text();
+  if (text === last) return;  // keep ticked boxes while nothing has changed
+  last = text;
+  const patients = JSON.parse(text);
+  $("status").textContent = patients.length ? patients.length + " patient(s)" : "No patients yet.";
+  $("list").replaceChildren();
+  patients.forEach(render);
+}
+
+function render(p) {
+  const card = add("article", "", $("list"), p.priority);
+  add("h2", `${p.name}, ${p.age} → ${p.department}` + (p.complete ? "" : " (still answering)"), card);
+  if (p.emergency_reasons.length) add("p", "EMERGENCY: " + p.emergency_reasons.join("; "), card, "urgent");
+  for (const f of p.flags) add("p", `${f.name}: ${f.why}. Actions: ${f.actions.join("; ")}.`, card, "alert");
+  add("p", "Patient's words: " + p.complaint, card);
+  add("p", "Symptoms: " + (p.symptoms.join(", ") || "none recognised, please ask"), card);
+  add("p", `Duration: ${p.days ?? "not asked"} day(s) · Severity: ${p.severity ?? "not asked"}/10`, card);
+  if (p.talk_in_private) add("p", "Wants to speak to the doctor alone.", card, "alert");
+  if (p.considerations.length) {
+    add("p", "Consider and rule out:", card);
+    const list = add("ul", "", card);
+    for (const c of p.considerations) add("li", `${c.name}: ${c.why}`, list);
+  }
+  if (p.private_history.length) {
+    const details = add("details", "", card);
+    add("summary", "Private history", details);
+    for (const line of p.private_history) add("p", line, details);
+  }
+  if (p.also_consider.length) add("p", "Also consider: " + p.also_consider.join(", "), card);
+  if (p.unsure.length) add("p", "Patient was unsure about: " + p.unsure.join(" "), card);
+  if (!p.suggested_tests.length) return;
+  add("p", "Tests you can approve before the visit:", card);
+  const boxes = p.suggested_tests.map(test => {
+    const label = add("label", "", card);
+    const box = add("input", "", label);
+    box.type = "checkbox"; box.value = test; box.checked = p.approved_tests.includes(test);
+    label.append(" " + test + " ");
+    return box;
+  });
+  add("button", "Approve ticked", card).onclick = async () => {
+    const tests = boxes.filter(b => b.checked).map(b => b.value);
+    const res = await fetch(`/api/doctor/patients/${p.id}/tests`, {method: "POST", headers: headers(), body: JSON.stringify({tests})});
+    if (res.ok) { last = ""; load(); } else $("status").textContent = "Approval failed.";
+  };
+  if (p.approved_tests.length) add("p", "Approved: " + p.approved_tests.join(", "), card);
+}
+
+$("lock").onclick = () => { sessionStorage.removeItem("doctorKey"); key = ""; last = ""; $("list").replaceChildren(); $("status").textContent = "Locked."; clearInterval(timer); };
+load();
+const timer = setInterval(load, 5000);
+</script>
+</body>
+</html>
