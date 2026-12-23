@@ -1,0 +1,65 @@
+{
+ "a1867c702aa8eabf": [
+  {
+   "point": "Ask about chest pain or discomfort caused by reduced blood flow to the heart.",
+   "quote": "Angina, which is chest pain or discomfort caused by reduced blood flow to your heart",
+   "passage": "coronary-6"
+  },
+  {
+   "point": "Inquire if a severe spasm (tightening) of a coronary artery has cut off blood flow.",
+   "quote": "A less common cause of heart attack is a severe spasm (tightening) of a coronary artery. The spasm cuts off blood flow through the artery.",
+   "passage": "heart-attack-5"
+  },
+  {
+   "point": "Check for signs that your heart can't pump enough blood to meet the body's needs.",
+   "quote": "Heart failure, which occurs when your heart can't pump enough blood to meet your body's needs",
+   "passage": "coronary-6"
+  }
+ ],
+ "bc8bdea134ebd583": [
+  {
+   "point": "A cough that lasts longer than 3 weeks",
+   "quote": "A cough that lasts longer than 3 weeks",
+   "passage": "tb-6"
+  },
+  {
+   "point": "Coughing up blood or sputum (a thick mucus from the lungs)",
+   "quote": "Coughing up blood or sputum (a thick mucus from the lungs)",
+   "passage": "tb-6"
+  },
+  {
+   "point": "Night sweats (heavy sweating during sleep)",
+   "quote": "Night sweats (heavy sweating during sleep)",
+   "passage": "tb-5"
+  }
+ ],
+ "f2a04676066c8951": [
+  {
+   "point": "The rash often starts on the head and moves down the body.",
+   "quote": "It causes a blotchy red rash. The rash often starts on the head and moves down the body.",
+   "passage": "measles-1"
+  },
+  {
+   "point": "Check for tiny white spots inside the mouth.",
+   "quote": "Tiny white spots inside the mouth",
+   "passage": "measles-1"
+  },
+  {
+   "point": "Determine if the rash is itchy or painful.",
+   "quote": "Many rashes are itchy, red, painful, and irritated.",
+   "passage": "rashes-1"
+  }
+ ],
+ "3d19307a38682cd9": [
+  {
+   "point": "A sore, irritation, lump or thick patch in your mouth, lip, or throat.",
+   "quote": "A sore, irritation, lump or thick patch in your mouth, lip, or throat.",
+   "passage": "oral-cancer-3"
+  },
+  {
+   "point": "Pain or bleeding in the mouth.",
+   "quote": "Pain or bleeding in the mouth.",
+   "passage": "oral-cancer-3"
+  }
+ ]
+}

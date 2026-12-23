@@ -11,3 +11,13 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests
       - run: python evaluate.py
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t intake .
+      - run: docker run -d -p 8000:8000 --name intake intake
+      - run: curl -sSf --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8000/api/config
+      - run: curl -sSf -c jar -X POST http://localhost:8000/api/demo/patients
+      - if: failure()
+        run: docker logs intake

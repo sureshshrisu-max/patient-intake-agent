@@ -59,6 +59,9 @@ flowchart LR
 
 ## Try it
 
+On Windows, double-click `start.bat` (needs Python). It installs what is missing,
+starts the app and opens it with made-up patients. Or run it by hand:
+
 ```powershell
 pip install -r requirements.txt
 ```
@@ -131,7 +134,9 @@ full score shows the rules behave as intended, nothing more.
 ## Deploy
 
 The repository has a `Dockerfile` and a `render.yaml` blueprint that start it in
-demo mode. The hosted demo runs on the written rules only, without a model.
+demo mode. Triage runs on the written rules. The made-up patients show briefs
+written in advance by a local model; with a `GEMINI_API_KEY`, Gemini writes them
+live.
 
 ## Before real use
 
@@ -150,4 +155,6 @@ compliance. Records are currently held in memory, and staffing figures in
 | `intake/ratings.py` | Risk and spread scores |
 | `intake/planning.py` | Queue order and staffing demand |
 | `intake/llm.py` | Optional Ollama or Claude extraction |
+| `intake/retrieval.py`, `intake/brief.py` | Passage search and the cited brief |
+| `ingest.py`, `make_samples.py` | Rebuild the guideline text and the demo briefs |
 | `app.py` | API, access control, demo mode |

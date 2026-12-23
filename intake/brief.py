@@ -3,10 +3,12 @@
 BRIEF_LLM chooses who writes it: "ollama" (this computer), "gemini" (hosted), or
 nothing, which shows the matching passages only.
 """
+import hashlib
 import json
 import logging
 import os
 import urllib.request
+from pathlib import Path
 
 from . import llm, private, retrieval, rules
 
@@ -50,6 +52,10 @@ PAGES = {
 }
 INDEX = retrieval.load()
 CACHE = {}
+# Briefs for the made-up patients, written in advance by make_samples.py so the
+# hosted demo can show them without a model.
+SAVED_FILE = Path(__file__).parent.parent / "guidelines" / "sample_briefs.json"
+SAVED = json.loads(SAVED_FILE.read_text(encoding="utf-8")) if SAVED_FILE.exists() else {}
 
 
 def provider():
@@ -126,10 +132,19 @@ def grounded(points, passages):
     return kept
 
 
+def full_prompt(details, passages):
+    return details + "\n\nPassages:\n" + "\n\n".join(
+        f"[{p['id']}] {p['title']}: {p['heading']}\n{p['text']}" for p in passages)
+
+
+def saved_key(prompt):
+    return hashlib.sha256(prompt.encode()).hexdigest()[:16]
+
+
 def make(session, allow_hosted=True, ask=None, index=None):
     index = index or INDEX
     who = provider()
-    if who == "gemini" and not allow_hosted:
+    if who == "gemini" and not (allow_hosted and (ask or os.getenv("GEMINI_API_KEY"))):
         who = ""
     if not index.passages:
         return {"points": [], "sources": [], "note": "No guideline text yet. Run: python ingest.py"}
@@ -140,9 +155,13 @@ def make(session, allow_hosted=True, ask=None, index=None):
     if not passages:
         result["note"] = "No guideline passage matched these symptoms."
         return result
+    prompt = full_prompt(prompt, passages)
     if who not in ("gemini", "ollama"):
+        saved = SAVED.get(saved_key(prompt)) if session.is_sample else None
+        if saved:
+            result["points"] = grounded(saved, passages)
+            result["note"] = "Written in advance by a local model for this made-up patient. Check each quote."
         return result
-    prompt += "\n\nPassages:\n" + "\n\n".join(f"[{p['id']}] {p['title']}: {p['heading']}\n{p['text']}" for p in passages)
     key = (who, prompt)
     try:
         if key not in CACHE:

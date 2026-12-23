@@ -12,7 +12,7 @@ from fastapi import HTTPException
 
 import app as server
 from evaluate import evaluate
-from intake import brief, llm, planning, retrieval, rules, sample
+from intake import brief, demo, llm, planning, retrieval, rules, sample
 from intake.engine import Session
 
 
@@ -169,6 +169,18 @@ class Brief(unittest.TestCase):
     def test_symptom_without_a_page_gets_nothing(self):
         result = brief.make(finish(Session("A", 30, "knee pain after a fall")), index=FIXTURE)
         self.assertEqual(result["sources"], [])
+
+    def test_every_made_up_patient_with_passages_has_a_saved_brief(self):
+        with mock.patch.dict("os.environ", {"BRIEF_LLM": ""}):
+            for s in demo.patients():
+                result = brief.make(s)
+                if result["sources"]:
+                    self.assertTrue(result["points"], s.complaint)
+
+    def test_missing_gemini_key_falls_back(self):
+        with mock.patch.dict("os.environ", {"BRIEF_LLM": "gemini", "GEMINI_API_KEY": ""}):
+            result = brief.make(finish(Session("A", 30, "cough")), index=FIXTURE)
+        self.assertNotIn("could not be reached", result["note"])
 
     def test_invented_quotes_are_removed(self):
         points = [
